@@ -145,9 +145,9 @@ function hitPig(e, pig) {
   score += points;
   scoreEl.textContent = score;
   
-  // 扣血
-  health -= 5;
-  healthEl.style.width = Math.max(0, health) + '%';
+  // 扣血（无限模式：血条只是装饰，打猪也回血）
+  health = Math.max(10, health - 2);
+  healthEl.style.width = health + '%';
   
   // 漂浮文字
   const ft = document.createElement('div');
@@ -179,10 +179,7 @@ function hitPig(e, pig) {
     pig.style.top = Math.random() * maxY + 'px';
   }, 150);
   
-  // 检查游戏结束
-  if (health <= 0) {
-    endGame();
-  }
+  // 检查游戏结束（改为无限模式，不结束）
 }
 
 function endGame() {
@@ -220,15 +217,17 @@ gameArea.addEventListener('pointerdown', (e) => {
 });
 
 function startGame() {
-  // 初始3只猪
-  for (let i = 0; i < 3; i++) {
-    setTimeout(spawnPig, i * 500);
+  // 初始5只猪
+  for (let i = 0; i < 5; i++) {
+    setTimeout(spawnPig, i * 300);
   }
-  // 持续生成
+  // 无限循环生成：只要少于8只就补
   const spawnInterval = setInterval(() => {
-    if (gameRunning && pigs.length < 6) spawnPig();
-    if (!gameRunning) clearInterval(spawnInterval);
-  }, 1500);
+    if (gameRunning) {
+      // 持续补充，保持屏幕上始终有猪
+      if (pigs.length < 8) spawnPig();
+    }
+  }, 800);
 }
 
 startGame();
