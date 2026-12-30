@@ -11,15 +11,36 @@
     background: linear-gradient(135deg, #ff9a9e 0%, #fad0c4 100%);
     height: 100vh; overflow: hidden; display: flex; flex-direction: column; align-items: center;
   }
-  .header { padding: 20px; text-align: center; z-index: 10; }
-  h1 { color: #d63031; font-size: 2.2rem; text-shadow: 2px 2px 0 #fff; }
-  .score { font-size: 1.2rem; color: #2d3436; margin-top: 8px; font-weight: bold; }
-  .combo { color: #e17055; font-size: 1rem; height: 24px; }
+
+  /* 主菜单 */
+  .menu {
+    position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+    background: linear-gradient(135deg, #ff9a9e 0%, #fad0c4 100%);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 200;
+  }
+  .menu h1 { color: #d63031; font-size: 3rem; text-shadow: 3px 3px 0 #fff; margin-bottom: 40px; }
+  .menu .btn-big {
+    padding: 20px 50px; font-size: 1.4rem; border: none; border-radius: 30px;
+    background: #d63031; color: #fff; cursor: pointer; font-weight: bold;
+    box-shadow: 0 6px 0 #b71c1c; margin: 10px; width: 280px;
+  }
+  .menu .btn-big:active { transform: translateY(3px); box-shadow: 0 3px 0 #b71c1c; }
+  .menu .btn-big.alt { background: #0984e3; box-shadow: 0 6px 0 #0767b1; }
+  .menu .btn-big.alt:active { box-shadow: 0 3px 0 #0767b1; }
+  .menu p { color: #666; margin-top: 30px; font-size: 0.9rem; }
+
+  /* HUD */
+  .header { padding: 15px; text-align: center; z-index: 10; width: 100%; }
+  h1 { color: #d63031; font-size: 1.8rem; text-shadow: 2px 2px 0 #fff; }
+  .stats { display: flex; justify-content: center; gap: 20px; margin-top: 8px; font-weight: bold; color: #2d3436; }
+  .stats span { font-size: 1.1rem; }
+  .combo { color: #e17055; font-size: 1rem; height: 22px; }
+
   .game-area {
     flex: 1; width: 100%; position: relative; cursor: pointer;
   }
   .pig {
-    position: absolute; font-size: 80px; transition: transform 0.1s;
+    position: absolute; font-size: 70px; transition: transform 0.1s;
     animation: bounce 0.5s infinite alternate;
     filter: drop-shadow(3px 3px 0 rgba(0,0,0,0.1));
   }
@@ -30,7 +51,7 @@
     to { transform: translateY(-15px); }
   }
   .floating-text {
-    position: absolute; font-size: 1.5rem; font-weight: bold; color: #d63031;
+    position: absolute; font-size: 1.4rem; font-weight: bold; color: #d63031;
     pointer-events: none; animation: floatUp 1s forwards; text-shadow: 2px 2px 0 #fff;
   }
   @keyframes floatUp {
@@ -38,71 +59,172 @@
     100% { opacity: 0; transform: translateY(-100px) scale(1.5); }
   }
   .punch {
-    position: absolute; font-size: 60px; pointer-events: none;
+    position: absolute; font-size: 50px; pointer-events: none;
     animation: punchAnim 0.3s forwards;
   }
   @keyframes punchAnim {
     0% { transform: scale(0.5); opacity: 1; }
     100% { transform: scale(2); opacity: 0; }
   }
-  .health-bar {
-    width: 80%; max-width: 400px; height: 20px; background: #fff;
-    border-radius: 10px; margin: 10px; overflow: hidden; border: 3px solid #d63031;
+
+  .overlay {
+    position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+    background: rgba(255,255,255,0.95); padding: 40px; border-radius: 20px;
+    text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,0.3); z-index: 100; min-width: 300px;
   }
-  .health-fill {
-    height: 100%; background: linear-gradient(90deg, #ff6b6b, #ee5a24);
-    width: 100%; transition: width 0.2s;
-  }
+  .overlay h2 { color: #d63031; font-size: 1.8rem; margin-bottom: 15px; }
+  .overlay p { font-size: 1.1rem; margin: 10px 0; }
   .btn {
     padding: 12px 30px; font-size: 1rem; border: none; border-radius: 25px;
     background: #d63031; color: #fff; cursor: pointer; font-weight: bold;
     box-shadow: 0 4px 0 #b71c1c; margin: 5px;
   }
   .btn:active { transform: translateY(2px); box-shadow: 0 2px 0 #b71c1c; }
-  .game-over {
-    position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
-    background: rgba(255,255,255,0.95); padding: 40px; border-radius: 20px;
-    text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,0.3); z-index: 100;
-  }
-  .game-over h2 { color: #d63031; font-size: 2rem; margin-bottom: 15px; }
+  .btn.gray { background: #636e72; box-shadow: 0 4px 0 #2d3436; }
   .hidden { display: none !important; }
 </style>
 </head>
 <body>
-  <div class="header">
-    <h1>🐷 暴打小猪 🐷</h1>
-    <div class="score">得分：<span id="score">0</span></div>
-    <div class="combo" id="combo"></div>
-    <div class="health-bar">
-      <div class="health-fill" id="health"></div>
-    </div>
-  </div>
 
-  <div class="game-area" id="gameArea"></div>
+<!-- 主菜单 -->
+<div class="menu" id="menu">
+  <h1>🐷 暴打小猪 🐷</h1>
+  <button class="btn-big" onclick="startRelax()">😌 放松模式<br><small>无限打，发泄一下</small></button>
+  <button class="btn-big alt" onclick="startLevelSelect()">🎯 闯关模式<br><small>限时冲分，挑战自我</small></button>
+  <p>点击小猪得分，连击翻倍！</p>
+</div>
 
-  <div class="game-over hidden" id="gameOver">
-    <h2>🎉 小猪被打跑了！</h2>
-    <p style="font-size:1.2rem; margin: 15px 0;">最终得分：<b id="finalScore">0</b></p>
-    <button class="btn" onclick="restart()">再来一局</button>
+<!-- 闯关选择 -->
+<div class="menu hidden" id="levelSelect">
+  <h1>选择关卡</h1>
+  <button class="btn-big" onclick="startLevel(1)">第1关 · 30秒打100分</button>
+  <button class="btn-big" onclick="startLevel(2)">第2关 · 30秒打200分</button>
+  <button class="btn-big" onclick="startLevel(3)">第3关 · 20秒打300分</button>
+  <button class="btn-big gray" onclick="showMenu()">返回菜单</button>
+</div>
+
+<!-- 游戏HUD -->
+<div class="header hidden" id="header">
+  <h1 id="title">暴打小猪</h1>
+  <div class="stats">
+    <span>得分：<span id="score">0</span></span>
+    <span id="timeBox" class="hidden">⏰ <span id="time">30</span>s</span>
+    <span id="targetBox" class="hidden">目标：<span id="target">100</span></span>
   </div>
+  <div class="combo" id="combo"></div>
+</div>
+
+<div class="game-area" id="gameArea"></div>
+
+<!-- 结算弹窗 -->
+<div class="overlay hidden" id="result">
+  <h2 id="resultTitle">🎉</h2>
+  <p id="resultText"></p>
+  <button class="btn" onclick="restart()">再来一次</button>
+  <button class="btn gray" onclick="showMenu()">返回菜单</button>
+</div>
 
 <script>
 const gameArea = document.getElementById('gameArea');
 const scoreEl = document.getElementById('score');
 const comboEl = document.getElementById('combo');
-const healthEl = document.getElementById('health');
-const gameOverEl = document.getElementById('gameOver');
-const finalScoreEl = document.getElementById('finalScore');
+const timeEl = document.getElementById('time');
+const timeBox = document.getElementById('timeBox');
+const targetBox = document.getElementById('targetBox');
+const targetEl = document.getElementById('target');
+const headerEl = document.getElementById('header');
+const menuEl = document.getElementById('menu');
+const levelSelectEl = document.getElementById('levelSelect');
+const resultEl = document.getElementById('result');
+const resultTitle = document.getElementById('resultTitle');
+const resultText = document.getElementById('resultText');
+const titleEl = document.getElementById('title');
 
-let score = 0;
-let combo = 0;
-let comboTimer = null;
-let health = 100;
+let score = 0, combo = 0, comboTimer = null;
 let pigs = [];
-let gameRunning = true;
+let gameRunning = false;
+let gameMode = ''; // 'relax' | 'level'
+let levelConfig = null;
+let timeLeft = 0, timeTimer = null;
 
 const pigEmojis = ['🐷', '🐖', '🐗'];
 const hitWords = ['砰!', '啪!', '咚!', '好!', '解气!', '爽!', '再来!'];
+
+function showMenu() {
+  gameRunning = false;
+  clearInterval(timeTimer);
+  clearInterval(spawnInterval);
+  pigs.forEach(p => p.remove());
+  pigs = [];
+  resultEl.classList.add('hidden');
+  levelSelectEl.classList.add('hidden');
+  headerEl.classList.add('hidden');
+  menuEl.classList.remove('hidden');
+}
+
+function startRelax() {
+  gameMode = 'relax';
+  menuEl.classList.add('hidden');
+  headerEl.classList.remove('hidden');
+  timeBox.classList.add('hidden');
+  targetBox.classList.add('hidden');
+  titleEl.textContent = '😌 放松模式';
+  resetGame();
+  startSpawning();
+}
+
+function startLevelSelect() {
+  menuEl.classList.add('hidden');
+  levelSelectEl.classList.remove('hidden');
+}
+
+function startLevel(n) {
+  gameMode = 'level';
+  levelSelectEl.classList.add('hidden');
+  headerEl.classList.remove('hidden');
+  timeBox.classList.remove('hidden');
+  targetBox.classList.remove('hidden');
+  
+  const configs = {
+    1: { time: 30, target: 100, title: '第1关' },
+    2: { time: 30, target: 200, title: '第2关' },
+    3: { time: 20, target: 300, title: '第3关' }
+  };
+  levelConfig = configs[n];
+  titleEl.textContent = '🎯 ' + levelConfig.title;
+  targetEl.textContent = levelConfig.target;
+  
+  resetGame();
+  timeLeft = levelConfig.time;
+  timeEl.textContent = timeLeft;
+  timeTimer = setInterval(() => {
+    timeLeft--;
+    timeEl.textContent = timeLeft;
+    if (timeLeft <= 0) endLevel();
+  }, 1000);
+  startSpawning();
+}
+
+function resetGame() {
+  score = 0; combo = 0;
+  scoreEl.textContent = '0';
+  comboEl.textContent = '';
+  pigs.forEach(p => p.remove());
+  pigs = [];
+  gameRunning = true;
+}
+
+let spawnInterval = null;
+function startSpawning() {
+  // 初始5只
+  for (let i = 0; i < 5; i++) {
+    setTimeout(spawnPig, i * 300);
+  }
+  // 持续补充
+  spawnInterval = setInterval(() => {
+    if (gameRunning && pigs.length < 8) spawnPig();
+  }, 800);
+}
 
 function spawnPig() {
   if (!gameRunning) return;
@@ -116,15 +238,13 @@ function spawnPig() {
   pig.style.top = Math.random() * maxY + 'px';
   
   pig.addEventListener('pointerdown', (e) => hitPig(e, pig));
-  
   gameArea.appendChild(pig);
   pigs.push(pig);
   
-  // 3秒后小猪逃跑
+  // 3秒后逃跑
   setTimeout(() => {
     if (pig.parentNode && !pig.classList.contains('dead')) {
       pig.classList.add('dead');
-      // 从数组里移除，保持计数准确
       pigs = pigs.filter(p => p !== pig);
       setTimeout(() => pig.remove(), 300);
     }
@@ -133,23 +253,16 @@ function spawnPig() {
 
 function hitPig(e, pig) {
   if (!gameRunning || pig.classList.contains('dead')) return;
-  
   e.stopPropagation();
   
-  // 连击
   combo++;
   comboEl.textContent = combo > 1 ? `连击 x${combo}!` : '';
   clearTimeout(comboTimer);
   comboTimer = setTimeout(() => { combo = 0; comboEl.textContent = ''; }, 1000);
   
-  // 加分
   const points = 10 + combo * 2;
   score += points;
   scoreEl.textContent = score;
-  
-  // 扣血（无限模式：血条只是装饰，打猪也回血）
-  health = Math.max(10, health - 2);
-  healthEl.style.width = health + '%';
   
   // 漂浮文字
   const ft = document.createElement('div');
@@ -165,74 +278,65 @@ function hitPig(e, pig) {
   punch.className = 'punch';
   punch.textContent = '👊';
   const rect = gameArea.getBoundingClientRect();
-  punch.style.left = (e.clientX - rect.left - 30) + 'px';
-  punch.style.top = (e.clientY - rect.top - 30) + 'px';
+  punch.style.left = (e.clientX - rect.left - 25) + 'px';
+  punch.style.top = (e.clientY - rect.top - 25) + 'px';
   gameArea.appendChild(punch);
   setTimeout(() => punch.remove(), 300);
   
-  // 小猪被打
+  // 小猪被打，跳到新位置
   pig.classList.add('hit');
   setTimeout(() => {
     pig.classList.remove('hit');
-    // 随机移动位置
     const maxX = gameArea.clientWidth - 100;
     const maxY = gameArea.clientHeight - 100;
     pig.style.left = Math.random() * maxX + 'px';
     pig.style.top = Math.random() * maxY + 'px';
   }, 150);
   
-  // 检查游戏结束（改为无限模式，不结束）
+  // 闯关模式：检查是否达标
+  if (gameMode === 'level' && score >= levelConfig.target) {
+    endLevel(true);
+  }
 }
 
-function endGame() {
+function endLevel(won) {
   gameRunning = false;
-  finalScoreEl.textContent = score;
-  gameOverEl.classList.remove('hidden');
-  // 清空所有猪
+  clearInterval(timeTimer);
+  clearInterval(spawnInterval);
   pigs.forEach(p => p.remove());
   pigs = [];
+  
+  if (won) {
+    resultTitle.textContent = '🎉 过关！';
+    resultText.innerHTML = `得分：<b>${score}</b> / 目标：${levelConfig.target}<br>用时：${levelConfig.time - timeLeft} 秒`;
+  } else {
+    resultTitle.textContent = '😢 时间到';
+    resultText.innerHTML = `得分：<b>${score}</b> / 目标：${levelConfig.target}<br>差 ${levelConfig.target - score} 分，再试一次！`;
+  }
+  resultEl.classList.remove('hidden');
 }
 
 function restart() {
-  score = 0;
-  combo = 0;
-  health = 100;
-  scoreEl.textContent = '0';
-  comboEl.textContent = '';
-  healthEl.style.width = '100%';
-  gameOverEl.classList.add('hidden');
-  gameRunning = true;
-  startGame();
+  resultEl.classList.add('hidden');
+  if (gameMode === 'relax') startRelax();
+  else if (gameMode === 'level') {
+    // 重新选关卡
+    startLevelSelect();
+  }
 }
 
-// 点击空地也加分（打空气也算）
+// 点击空地拳头特效
 gameArea.addEventListener('pointerdown', (e) => {
   if (!gameRunning) return;
   const punch = document.createElement('div');
   punch.className = 'punch';
   punch.textContent = '👊';
   const rect = gameArea.getBoundingClientRect();
-  punch.style.left = (e.clientX - rect.left - 30) + 'px';
-  punch.style.top = (e.clientY - rect.top - 30) + 'px';
+  punch.style.left = (e.clientX - rect.left - 25) + 'px';
+  punch.style.top = (e.clientY - rect.top - 25) + 'px';
   gameArea.appendChild(punch);
   setTimeout(() => punch.remove(), 300);
 });
-
-function startGame() {
-  // 初始5只猪
-  for (let i = 0; i < 5; i++) {
-    setTimeout(spawnPig, i * 300);
-  }
-  // 无限循环生成：只要少于8只就补
-  const spawnInterval = setInterval(() => {
-    if (gameRunning) {
-      // 持续补充，保持屏幕上始终有猪
-      if (pigs.length < 8) spawnPig();
-    }
-  }, 800);
-}
-
-startGame();
 </script>
 </body>
 </html>
