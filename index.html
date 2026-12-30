@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>暴打小猪 - 解气神器</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
+  body {
+    font-family: "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: linear-gradient(135deg, #ff9a9e 0%, #fad0c4 100%);
+    height: 100vh; overflow: hidden; display: flex; flex-direction: column; align-items: center;
+  }
+  .header { padding: 20px; text-align: center; z-index: 10; }
+  h1 { color: #d63031; font-size: 2.2rem; text-shadow: 2px 2px 0 #fff; }
+  .score { font-size: 1.2rem; color: #2d3436; margin-top: 8px; font-weight: bold; }
+  .combo { color: #e17055; font-size: 1rem; height: 24px; }
+  .game-area {
+    flex: 1; width: 100%; position: relative; cursor: pointer;
+  }
+  .pig {
+    position: absolute; font-size: 80px; transition: transform 0.1s;
+    animation: bounce 0.5s infinite alternate;
+    filter: drop-shadow(3px 3px 0 rgba(0,0,0,0.1));
+  }
+  .pig.hit { transform: scale(1.3) rotate(20deg); animation: none; }
+  .pig.dead { transform: scale(0); opacity: 0; transition: all 0.3s; }
+  @keyframes bounce {
+    from { transform: translateY(0); }
+    to { transform: translateY(-15px); }
+  }
+  .floating-text {
+    position: absolute; font-size: 1.5rem; font-weight: bold; color: #d63031;
+    pointer-events: none; animation: floatUp 1s forwards; text-shadow: 2px 2px 0 #fff;
+  }
+  @keyframes floatUp {
+    0% { opacity: 1; transform: translateY(0) scale(1); }
+    100% { opacity: 0; transform: translateY(-100px) scale(1.5); }
+  }
+  .punch {
+    position: absolute; font-size: 60px; pointer-events: none;
+    animation: punchAnim 0.3s forwards;
+  }
+  @keyframes punchAnim {
+    0% { transform: scale(0.5); opacity: 1; }
+    100% { transform: scale(2); opacity: 0; }
+  }
+  .health-bar {
+    width: 80%; max-width: 400px; height: 20px; background: #fff;
+    border-radius: 10px; margin: 10px; overflow: hidden; border: 3px solid #d63031;
+  }
+  .health-fill {
+    height: 100%; background: linear-gradient(90deg, #ff6b6b, #ee5a24);
+    width: 100%; transition: width 0.2s;
+  }
+  .btn {
+    padding: 12px 30px; font-size: 1rem; border: none; border-radius: 25px;
+    background: #d63031; color: #fff; cursor: pointer; font-weight: bold;
+    box-shadow: 0 4px 0 #b71c1c; margin: 5px;
+  }
+  .btn:active { transform: translateY(2px); box-shadow: 0 2px 0 #b71c1c; }
+  .game-over {
+    position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+    background: rgba(255,255,255,0.95); padding: 40px; border-radius: 20px;
+    text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,0.3); z-index: 100;
+  }
+  .game-over h2 { color: #d63031; font-size: 2rem; margin-bottom: 15px; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+  <div class="header">
+    <h1>🐷 暴打小猪 🐷</h1>
+    <div class="score">得分：<span id="score">0</span></div>
+    <div class="combo" id="combo"></div>
+    <div class="health-bar">
+      <div class="health-fill" id="health"></div>
+    </div>
+  </div>
+
+  <div class="game-area" id="gameArea"></div>
+
+  <div class="game-over hidden" id="gameOver">
+    <h2>🎉 小猪被打跑了！</h2>
+    <p style="font-size:1.2rem; margin: 15px 0;">最终得分：<b id="finalScore">0</b></p>
+    <button class="btn" onclick="restart()">再来一局</button>
+  </div>
+
+<script>
+const gameArea = document.getElementById('gameArea');
+const scoreEl = document.getElementById('score');
+const comboEl = document.getElementById('combo');
+const healthEl = document.getElementById('health');
+const gameOverEl = document.getElementById('gameOver');
+const finalScoreEl = document.getElementById('finalScore');
+
+let score = 0;
+let combo = 0;
+let comboTimer = null;
+let health = 100;
+let pigs = [];
+let gameRunning = true;
+
+const pigEmojis = ['🐷', '🐖', '🐗'];
+const hitWords = ['砰!', '啪!', '咚!', '好!', '解气!', '爽!', '再来!'];
+
+function spawnPig() {
+  if (!gameRunning) return;
+  const pig = document.createElement('div');
+  pig.className = 'pig';
+  pig.textContent = pigEmojis[Math.floor(Math.random() * pigEmojis.length)];
+  
+  const maxX = gameArea.clientWidth - 100;
+  const maxY = gameArea.clientHeight - 100;
+  pig.style.left = Math.random() * maxX + 'px';
+  pig.style.top = Math.random() * maxY + 'px';
+  
+  pig.addEventListener('pointerdown', (e) => hitPig(e, pig));
+  
+  gameArea.appendChild(pig);
+  pigs.push(pig);
+  
+  // 3秒后小猪逃跑
+  setTimeout(() => {
+    if (pig.parentNode && !pig.classList.contains('dead')) {
+      pig.classList.add('dead');
+      setTimeout(() => pig.remove(), 300);
+    }
+  }, 3000);
+}
+
+function hitPig(e, pig) {
+  if (!gameRunning || pig.classList.contains('dead')) return;
+  
+  e.stopPropagation();
+  
+  // 连击
+  combo++;
+  comboEl.textContent = combo > 1 ? `连击 x${combo}!` : '';
+  clearTimeout(comboTimer);
+  comboTimer = setTimeout(() => { combo = 0; comboEl.textContent = ''; }, 1000);
+  
+  // 加分
+  const points = 10 + combo * 2;
+  score += points;
+  scoreEl.textContent = score;
+  
+  // 扣血
+  health -= 5;
+  healthEl.style.width = Math.max(0, health) + '%';
+  
+  // 漂浮文字
+  const ft = document.createElement('div');
+  ft.className = 'floating-text';
+  ft.textContent = hitWords[Math.floor(Math.random() * hitWords.length)] + ' +' + points;
+  ft.style.left = e.clientX + 'px';
+  ft.style.top = e.clientY + 'px';
+  document.body.appendChild(ft);
+  setTimeout(() => ft.remove(), 1000);
+  
+  // 拳头特效
+  const punch = document.createElement('div');
+  punch.className = 'punch';
+  punch.textContent = '👊';
+  const rect = gameArea.getBoundingClientRect();
+  punch.style.left = (e.clientX - rect.left - 30) + 'px';
+  punch.style.top = (e.clientY - rect.top - 30) + 'px';
+  gameArea.appendChild(punch);
+  setTimeout(() => punch.remove(), 300);
+  
+  // 小猪被打
+  pig.classList.add('hit');
+  setTimeout(() => {
+    pig.classList.remove('hit');
+    // 随机移动位置
+    const maxX = gameArea.clientWidth - 100;
+    const maxY = gameArea.clientHeight - 100;
+    pig.style.left = Math.random() * maxX + 'px';
+    pig.style.top = Math.random() * maxY + 'px';
+  }, 150);
+  
+  // 检查游戏结束
+  if (health <= 0) {
+    endGame();
+  }
+}
+
+function endGame() {
+  gameRunning = false;
+  finalScoreEl.textContent = score;
+  gameOverEl.classList.remove('hidden');
+  // 清空所有猪
+  pigs.forEach(p => p.remove());
+  pigs = [];
+}
+
+function restart() {
+  score = 0;
+  combo = 0;
+  health = 100;
+  scoreEl.textContent = '0';
+  comboEl.textContent = '';
+  healthEl.style.width = '100%';
+  gameOverEl.classList.add('hidden');
+  gameRunning = true;
+  startGame();
+}
+
+// 点击空地也加分（打空气也算）
+gameArea.addEventListener('pointerdown', (e) => {
+  if (!gameRunning) return;
+  const punch = document.createElement('div');
+  punch.className = 'punch';
+  punch.textContent = '👊';
+  const rect = gameArea.getBoundingClientRect();
+  punch.style.left = (e.clientX - rect.left - 30) + 'px';
+  punch.style.top = (e.clientY - rect.top - 30) + 'px';
+  gameArea.appendChild(punch);
+  setTimeout(() => punch.remove(), 300);
+});
+
+function startGame() {
+  // 初始3只猪
+  for (let i = 0; i < 3; i++) {
+    setTimeout(spawnPig, i * 500);
+  }
+  // 持续生成
+  const spawnInterval = setInterval(() => {
+    if (gameRunning && pigs.length < 6) spawnPig();
+    if (!gameRunning) clearInterval(spawnInterval);
+  }, 1500);
+}
+
+startGame();
+</script>
+</body>
+</html>
