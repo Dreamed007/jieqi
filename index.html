@@ -124,6 +124,8 @@ function spawnPig() {
   setTimeout(() => {
     if (pig.parentNode && !pig.classList.contains('dead')) {
       pig.classList.add('dead');
+      // 从数组里移除，保持计数准确
+      pigs = pigs.filter(p => p !== pig);
       setTimeout(() => pig.remove(), 300);
     }
   }, 3000);
